@@ -73,6 +73,14 @@ Classical feature-CRF baseline (this repo, not in the paper):
 - The paper's "big" subset is not public. I train and evaluate on house + tech. Dev rows are compared per source. The paper's test numbers also include "big", so for test only the pattern can be compared. Details are in `docs/audit.md`.
 - Data: the `data/` folder is from [kris927b/SkillSpan](https://github.com/kris927b/SkillSpan) (MIT license, see `data/LICENSE-SkillSpan`).
 
+## Limitations and trade-offs
+
+- **No "big" subset.** The paper trains and tests on Big + House + Tech; Big isn't public. Training here uses House + Tech only (less data), and test averages can't be compared directly, so only the dev rows are like for like.
+- **One seed on CPU, not five on a GPU.** The paper reports mean ± std over 5 seeds. The results here come from GitHub's free CPU runners, so they're one seed per setting until a GPU run adds more. A single seed can be a point or two off the mean either way.
+- **The training recipe is ported, not imported.** MaChAmp's schedule (slanted-triangular learning rate, discriminative fine-tuning, gradual unfreezing) is re-implemented from its source; `docs/audit.md` lists every known difference.
+- **Job ads aren't CVs.** SkillSpan is English job postings. A model trained on them will be weaker on CVs, other languages, or SAP-specific job titles it rarely saw.
+- **Spans, not a skills ontology.** The model finds "stakeholder communication" in text but doesn't map it to a standard skill (ESCO, or a SuccessFactors skills library). That linking step is listed below as an extension.
+
 ## Ideas to extend
 
 - **LLM comparison:** prompt an LLM for spans and score it with the same metric, following [Nguyen et al. 2024](https://arxiv.org/abs/2402.03832).
