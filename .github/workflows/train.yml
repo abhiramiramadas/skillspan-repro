@@ -52,7 +52,7 @@ jobs:
       - name: Train
         run: |
           python -m skillspan.train --model "${{ matrix.model }}" --task "${{ matrix.task }}" \
-            --seed "${{ matrix.seed }}" --epochs "${{ inputs.epochs }}" --out runs
+            --seed "${{ matrix.seed }}" --epochs "${{ inputs.epochs }}" --out runs --max_minutes 300
       - id: name
         run: echo "n=$(basename '${{ matrix.model }}').${{ matrix.task }}.${{ matrix.seed }}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4

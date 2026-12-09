@@ -192,6 +192,8 @@ def main(argv=None):
     ap.add_argument("--train_limit", type=int, default=0, help="debug: use first N train sentences")
     ap.add_argument("--data_dir", default=None)
     ap.add_argument("--out", default="runs")
+    ap.add_argument("--max_minutes", type=float, default=0,
+                    help="stop after the epoch that would overrun this wall-clock budget (0 = no limit)")
     ap.add_argument("--encoder", default=None, help=argparse.SUPPRESS)  # tests: tiny local encoder
     args = ap.parse_args(argv)
 
@@ -234,7 +236,13 @@ def main(argv=None):
     json.dump(vars(args), open(out / "args.json", "w"), indent=2)
 
     best_f1, best_state, log = -1.0, None, []
+    started = time.time()
     for epoch in range(args.epochs):
+        if args.max_minutes and log:
+            per_epoch = (time.time() - started) / len(log)
+            if time.time() - started + per_epoch > args.max_minutes * 60:
+                print(json.dumps({"stopped_early": True, "epochs_done": len(log)}), flush=True)
+                break
         model.train()
         k_train = sched.trainable_groups(epoch)
         for i, g in enumerate(groups):
@@ -263,7 +271,8 @@ def main(argv=None):
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
 
     model.load_state_dict(best_state)
-    results = {"best_dev_f1_python": best_f1, "log": log, "scores": {}}
+    results = {"best_dev_f1_python": best_f1, "epochs_done": len(log), "epochs_planned": args.epochs,
+               "log": log, "scores": {}}
     for split in ("dev", "test"):
         for src in SOURCES:
             sents = load_split(split, src, **dd)
