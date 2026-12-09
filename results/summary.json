@@ -1,1 +1,218 @@
-{}
+{
+  "bert-base-cased": {
+    "dev": {
+      "house": {
+        "skill_stl": [
+          57.42,
+          0.0
+        ],
+        "skill_mtl": null,
+        "knowledge_stl": [
+          55.88,
+          0.0
+        ],
+        "knowledge_mtl": null,
+        "combined_stl": [
+          56.86,
+          0.0
+        ],
+        "combined_mtl": null
+      },
+      "tech": {
+        "skill_stl": [
+          59.81,
+          0.0
+        ],
+        "skill_mtl": null,
+        "knowledge_stl": [
+          65.09,
+          0.0
+        ],
+        "knowledge_mtl": null,
+        "combined_stl": [
+          63.05,
+          0.0
+        ],
+        "combined_mtl": null
+      },
+      "avg_house_tech": {
+        "skill_stl": [
+          58.615,
+          0.0
+        ],
+        "skill_mtl": null,
+        "knowledge_stl": [
+          60.485,
+          0.0
+        ],
+        "knowledge_mtl": null,
+        "combined_stl": [
+          59.955,
+          0.0
+        ],
+        "combined_mtl": null
+      }
+    },
+    "test": {
+      "house": {
+        "skill_stl": [
+          52.81,
+          0.0
+        ],
+        "skill_mtl": null,
+        "knowledge_stl": [
+          54.93,
+          0.0
+        ],
+        "knowledge_mtl": null,
+        "combined_stl": [
+          53.63,
+          0.0
+        ],
+        "combined_mtl": null
+      },
+      "tech": {
+        "skill_stl": [
+          50.72,
+          0.0
+        ],
+        "skill_mtl": null,
+        "knowledge_stl": [
+          71.45,
+          0.0
+        ],
+        "knowledge_mtl": null,
+        "combined_stl": [
+          64.28,
+          0.0
+        ],
+        "combined_mtl": null
+      },
+      "avg_house_tech": {
+        "skill_stl": [
+          51.765,
+          0.0
+        ],
+        "skill_mtl": null,
+        "knowledge_stl": [
+          63.19,
+          0.0
+        ],
+        "knowledge_mtl": null,
+        "combined_stl": [
+          58.955,
+          0.0
+        ],
+        "combined_mtl": null
+      }
+    }
+  },
+  "jobbert-base-cased": {
+    "dev": {
+      "house": {
+        "skill_stl": [
+          60.45,
+          0.0
+        ],
+        "skill_mtl": null,
+        "knowledge_stl": [
+          56.76,
+          0.0
+        ],
+        "knowledge_mtl": null,
+        "combined_stl": [
+          59.1,
+          0.0
+        ],
+        "combined_mtl": null
+      },
+      "tech": {
+        "skill_stl": [
+          61.09,
+          0.0
+        ],
+        "skill_mtl": null,
+        "knowledge_stl": [
+          67.56,
+          0.0
+        ],
+        "knowledge_mtl": null,
+        "combined_stl": [
+          65.08,
+          0.0
+        ],
+        "combined_mtl": null
+      },
+      "avg_house_tech": {
+        "skill_stl": [
+          60.77,
+          0.0
+        ],
+        "skill_mtl": null,
+        "knowledge_stl": [
+          62.16,
+          0.0
+        ],
+        "knowledge_mtl": null,
+        "combined_stl": [
+          62.09,
+          0.0
+        ],
+        "combined_mtl": null
+      }
+    },
+    "test": {
+      "house": {
+        "skill_stl": [
+          59.4,
+          0.0
+        ],
+        "skill_mtl": null,
+        "knowledge_stl": [
+          60.08,
+          0.0
+        ],
+        "knowledge_mtl": null,
+        "combined_stl": [
+          59.66,
+          0.0
+        ],
+        "combined_mtl": null
+      },
+      "tech": {
+        "skill_stl": [
+          54.71,
+          0.0
+        ],
+        "skill_mtl": null,
+        "knowledge_stl": [
+          71.91,
+          0.0
+        ],
+        "knowledge_mtl": null,
+        "combined_stl": [
+          66.21,
+          0.0
+        ],
+        "combined_mtl": null
+      },
+      "avg_house_tech": {
+        "skill_stl": [
+          57.055,
+          0.0
+        ],
+        "skill_mtl": null,
+        "knowledge_stl": [
+          65.995,
+          0.0
+        ],
+        "knowledge_mtl": null,
+        "combined_stl": [
+          62.934999999999995,
+          0.0
+        ],
+        "combined_mtl": null
+      }
+    }
+  }
+}
