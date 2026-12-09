@@ -1,0 +1,78 @@
+{
+  "scores": {
+    "dev.house": {
+      "combined": {
+        "precision": 42.61,
+        "recall": 21.31,
+        "f1": 28.41
+      },
+      "skill": {
+        "precision": 41.83,
+        "recall": 20.0,
+        "f1": 27.06
+      },
+      "knowledge": {
+        "precision": 43.87,
+        "recall": 23.69,
+        "f1": 30.77
+      }
+    },
+    "dev.tech": {
+      "combined": {
+        "precision": 53.08,
+        "recall": 35.75,
+        "f1": 42.72
+      },
+      "skill": {
+        "precision": 44.51,
+        "recall": 26.06,
+        "f1": 32.87
+      },
+      "knowledge": {
+        "precision": 57.7,
+        "recall": 42.31,
+        "f1": 48.82
+      }
+    },
+    "test.house": {
+      "combined": {
+        "precision": 43.26,
+        "recall": 20.33,
+        "f1": 27.66
+      },
+      "skill": {
+        "precision": 37.0,
+        "recall": 15.93,
+        "f1": 22.27
+      },
+      "knowledge": {
+        "precision": 52.41,
+        "recall": 28.41,
+        "f1": 36.84
+      }
+    },
+    "test.tech": {
+      "combined": {
+        "precision": 57.5,
+        "recall": 37.87,
+        "f1": 45.66
+      },
+      "skill": {
+        "precision": 41.8,
+        "recall": 23.41,
+        "f1": 30.01
+      },
+      "knowledge": {
+        "precision": 64.3,
+        "recall": 45.84,
+        "f1": 53.52
+      }
+    }
+  },
+  "args": {
+    "c1": 0.1,
+    "c2": 0.1,
+    "iters": 150,
+    "out": "results/crf"
+  }
+}

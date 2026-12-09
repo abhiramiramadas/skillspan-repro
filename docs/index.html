@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkillSpan Reproduction</title>
+<meta name="claude:search" content="Project website for a from-scratch reproduction of the SkillSpan NAACL 2022 paper on extracting skills and knowledge from job postings. Visitors flip through real annotated job-ad sentences marked like a highlighter-pen proof, see how the BERT plus CRF pipeline works, compare results with the paper and read what the audit found. Looks like a marked-up classified ad on white paper with yellow and blue highlighter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday-technical: a project page that shows the work, calm and exact
+   IDEA a job ad proof-read with highlighter pens: yellow marks skills, blue underline marks knowledge
+   PICTURE a large paper job-posting sheet with real annotated SkillSpan sentences and the extracted skill list
+   COLOUR white paper, near-black ink, highlighter yellow (skill), ink blue (knowledge), red pen for corrections
+   TYPE Archivo 800 for headings, Source Serif 4 for the ad copy, Archivo for UI
+   LAYOUT laptop: title strip on top, marked-up sheet large beneath with the extraction panel at right; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111318);--paper:light-dark(#ffffff,#1a1d24);--ink:light-dark(#121212,#eceae4);--mute:light-dark(#595959,#a3a29c);--rule:light-dark(#e3e1da,#2e323b);--hl:light-dark(#ffe94a,#d9b800);--kn:light-dark(#1f4fe0,#86a8ff);--knbg:light-dark(#e8eeff,#1d2747);--red:light-dark(#d62f25,#ff6b5f);--band:light-dark(#f4f3ef,#16181e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--kn)}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.05;text-wrap:balance;margin:0}
+h2{font-size:clamp(28px,3.6vw,40px);margin-bottom:14px}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+pre,.scroll{overflow-x:auto}
+code{font:14px/1.5 "JetBrains Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+.lede{font-size:17px;max-width:66ch;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;padding:14px max(5vw,16px);border-bottom:1px solid var(--rule);position:sticky;top:0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);z-index:5}
+.brand{font-weight:800;letter-spacing:-.01em;text-decoration:none;color:var(--ink);white-space:nowrap}
+.brand b{background:var(--hl);color:#121212;padding:0 4px}
+.nav{display:flex;flex-wrap:wrap;gap:4px 18px}
+.nav a{color:var(--ink);text-decoration:none;font-size:15px;padding:6px 0}
+.nav a:hover{text-decoration:underline;text-decoration-color:var(--hl);text-decoration-thickness:4px}
+.gh{border:1.5px solid var(--ink);border-radius:999px;padding:6px 14px!important;font-weight:700}
+@media(max-width:600px){.top{position:static}}
+</style>
+<header class="top">
+  <a class="brand" href="#top"><b>Skill</b>Span reproduction</a>
+  <nav class="nav">
+    <a href="#demo">Data</a><a href="#how">How it works</a><a href="#results">Results</a><a href="#audit">Audit</a><a href="#run">Run it</a>
+    <a class="gh" href="https://github.com/abhiramiramadas/skillspan-repro">GitHub</a>
+  </nav>
+</header>
+
+<style>
+.hero{padding-bottom:20px}
+.hero h1{font-size:clamp(36px,5.2vw,58px);max-width:17ch}
+.hero h1 mark{background:linear-gradient(transparent 12%,var(--hl) 12%,var(--hl) 88%,transparent 88%);color:inherit;padding:0 .08em}
+.hero h1 u{text-decoration:none;border-bottom:.12em solid var(--kn)}
+.herogrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px 48px;align-items:end}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.facts li{border-top:2px solid var(--ink);padding-top:8px}
+.facts strong{display:block;font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;line-height:1.1;white-space:nowrap}
+.facts span{font-size:14px;color:var(--mute)}
+.cite{font-size:15px;color:var(--mute);margin-top:14px}
+@media(max-width:820px){.herogrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band hero" id="top">
+  <div class="wrap herogrid">
+    <div>
+      <h1>Teaching a model to read job ads for <mark>skills</mark> and <u>knowledge</u></h1>
+      <p class="lede" style="margin-top:16px">A from-scratch reproduction of <em>SkillSpan</em> (Zhang et al., NAACL 2022): a BERT + CRF tagger that finds skill and knowledge spans in job postings, the first step to building skills profiles in HR systems.</p>
+    </div>
+    <div>
+      <ul class="facts">
+        <li><strong>14.5K</strong><span>sentences in the paper</span></li>
+        <li><strong>9.6K</strong><span>public spans used here</span></li>
+        <li><strong>6</strong><span>tests vs. the original</span></li>
+      </ul>
+      <p class="cite">Paper: <a href="https://aclanthology.org/2022.naacl-main.366/">ACL Anthology</a> · data and metric: <a href="https://github.com/kris927b/SkillSpan">kris927b/SkillSpan</a> (MIT)</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.demo{padding-top:8px}
+.desk{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;align-items:stretch}
+.sheet{background:var(--paper);border:1px solid var(--rule);box-shadow:0 1px 0 var(--rule),6px 8px 0 color-mix(in srgb,var(--ink) 7%,transparent);padding:clamp(18px,3vw,36px);position:relative;min-height:420px;display:flex;flex-direction:column}
+.sheet::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 33px,color-mix(in srgb,var(--kn) 7%,transparent) 33px 34px);pointer-events:none}
+.adhead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:3px double var(--ink);padding-bottom:10px;margin-bottom:18px;position:relative;z-index:1}
+.adhead h3{font-size:22px}
+.adhead span{font-size:14px;color:var(--mute);white-space:nowrap}
+.ad{font-family:"Source Serif 4",Georgia,serif;font-size:clamp(18px,1.9vw,21px);line-height:1.75;position:relative;z-index:1;flex:1}
+.ad p{margin:0 0 14px}
+.t{border-radius:2px}
+.s{background:var(--hl);color:#121212;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.k{border-bottom:3px solid var(--kn);background:var(--knbg)}
+.s.k{background:linear-gradient(var(--hl),var(--hl)) ,var(--knbg)}
+.hide-s .s{background:none;color:inherit}
+.hide-k .k{border-bottom-color:transparent;background:none}
+.hide-s .s.k{background:var(--knbg)}
+.hide-k .s.k{background:var(--hl)}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px;position:relative;z-index:1}
+.btn{font:700 15px Archivo,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+.btn:focus-visible,.tog input:focus-visible+span{outline:3px solid var(--kn);outline-offset:2px}
+.tog{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-size:15px;white-space:nowrap}
+.tog input{width:20px;height:20px;accent-color:var(--ink)}
+.sw{display:inline-block;width:26px;height:14px;vertical-align:middle}
+.side{background:var(--band);border:1px solid var(--rule);padding:clamp(18px,2.4vw,28px);display:flex;flex-direction:column;gap:14px}
+.side h3{font-size:20px}
+.side p{margin:0;font-size:15px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.chips li{font-size:15px;padding:4px 10px;border-radius:4px}
+.chips.cs li{background:var(--hl);color:#121212}
+.chips.ck li{background:var(--knbg);border-bottom:2px solid var(--kn)}
+.empty{font-size:14px;color:var(--mute)}
+.json{background:var(--paper);border:1px solid var(--rule);padding:10px 12px;margin-top:auto}
+.json code{font-size:13px}
+@media(max-width:820px){.desk{grid-template-columns:minmax(0,1fr)}.sheet{min-height:0}}
+</style>
+<section class="band demo" id="demo">
+  <div class="wrap desk">
+    <article class="sheet" aria-live="polite">
+      <div class="adhead"><h3 id="adtitle">Job posting</h3><span id="adsrc"></span></div>
+      <div class="ad" id="ad"></div>
+      <div class="ctrl">
+        <button class="btn" id="next" type="button">Next posting →</button>
+        <label class="tog"><input type="checkbox" id="ts" checked><span><span class="sw" style="background:var(--hl)"></span> Skills</span></label>
+        <label class="tog"><input type="checkbox" id="tk" checked><span><span class="sw" style="background:var(--knbg);border-bottom:3px solid var(--kn)"></span> Knowledge</span></label>
+      </div>
+    </article>
+    <aside class="side">
+      <h3>What gets extracted</h3>
+      <p>Spans the expert annotators marked in these sentences: what the tagger learns to output.</p>
+      <div><strong style="font-size:15px">Skills</strong><ul class="chips cs" id="cs"></ul></div>
+      <div><strong style="font-size:15px">Knowledge</strong><ul class="chips ck" id="ck"></ul></div>
+      <div class="json scroll"><code id="js"></code></div>
+    </aside>
+  </div>
+  <p class="wrap cite">Real sentences from the SkillSpan dev set (gold annotations), grouped three to a sheet. Skill = how you act ("manage stakeholders"); knowledge = what you know ("Python", "ERP").</p>
+</section>
+
+<style>
+.how{background:var(--band);border-block:1px solid var(--rule)}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-top:26px;counter-reset:st}
+.st{position:relative;padding:18px 18px 18px 0}
+.st::before{content:"";display:block;height:6px;background:var(--ink);margin:0 0 16px;border-radius:3px}
+.st:nth-child(2)::before{background:var(--mute)}
+.st:nth-child(3)::before{background:var(--kn)}
+.st:nth-child(4)::before{background:var(--hl)}
+.st:nth-child(5)::before{background:var(--red)}
+.st h3{font-size:19px;margin-bottom:6px}
+.st p{margin:0;font-size:15px;color:var(--mute)}
+.st .ex{display:block;margin-top:10px;font:13px/1.5 "JetBrains Mono",monospace;color:var(--ink);overflow-wrap:anywhere}
+@media(max-width:900px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.st:last-child{grid-column:1/-1}}
+@media(max-width:520px){.flow{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band how" id="how">
+  <div class="wrap">
+    <h2>One sentence in, labelled spans out</h2>
+    <p class="lede">Each word gets a BIO tag per layer (B = begins a span, I = inside, O = outside). A CRF on top makes sure the tags form valid spans.</p>
+    <div class="flow">
+      <div class="st"><h3>Words</h3><p>A sentence from a job ad, split into words.</p><span class="ex">Solid understanding of OOP REST APIs</span></div>
+      <div class="st"><h3>Sub-words</h3><p>BERT's tokenizer cuts rare words into pieces; long sentences go in 128-piece windows.</p><span class="ex">OO ##P · RE ##ST · API ##s</span></div>
+      <div class="st"><h3>BERT / JobBERT</h3><p>A 12-layer encoder. JobBERT is BERT trained further on 3.2M job-ad sentences.</p><span class="ex">word vector = mean of its pieces</span></div>
+      <div class="st"><h3>CRF per layer</h3><p>One head for skill, one for knowledge (or a shared encoder with both, multi-task).</p><span class="ex">O O O B-K B-K I-K</span></div>
+      <div class="st"><h3>Span F1</h3><p>A span only counts if its start, end and type are exactly right, scored with the authors' own perl script.</p><span class="ex">strict span-level F1</span></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.resgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px 48px;margin-top:20px}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden;margin-bottom:18px}
+.seg button{font:600 15px Archivo,sans-serif;min-height:44px;padding:0 16px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline:3px solid var(--kn);outline-offset:-3px}
+.grp{margin-bottom:22px}
+.grp h3{font-size:17px;margin-bottom:8px}
+.row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.2em;gap:10px;align-items:center;margin:6px 0;font-size:15px}
+.row .lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{height:18px;background:color-mix(in srgb,var(--ink) 6%,transparent);position:relative}
+.bar{height:100%;background:var(--ink)}
+.bar.job{background:var(--kn)}
+.bar.crf{background:var(--mute);opacity:.55}
+.bar.pend{background:repeating-linear-gradient(45deg,var(--hl) 0 6px,transparent 6px 12px)}
+.err{position:absolute;top:-3px;bottom:-3px;border-inline:2px solid var(--ink)}
+.row .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:14px;color:var(--mute)}
+.take{border-top:2px solid var(--ink);padding-top:12px}
+.take p{margin:0 0 12px}
+.take strong{font-size:clamp(30px,3.4vw,40px);font-weight:800;display:block;line-height:1.1;letter-spacing:-.02em}
+@media(max-width:820px){.resgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.row{grid-template-columns:7em minmax(0,1fr) 3.6em;font-size:14px}}
+</style>
+<section class="band" id="results">
+  <div class="wrap">
+    <h2>BERT beats hand-made features by 19 to 28 F1 points</h2>
+    <p class="lede">Dev-set span F1 per source. Paper numbers are the mean ± std of 5 seeds (Table 5). The classical CRF is this repo's extra baseline. The striped bars fill in after the GPU run in Colab.</p>
+    <div class="resgrid">
+      <div>
+        <div class="seg" role="group" aria-label="Metric">
+          <button type="button" data-m="combined_stl" aria-pressed="true">Combined</button>
+          <button type="button" data-m="skill_stl" aria-pressed="false">Skill</button>
+          <button type="button" data-m="knowledge_stl" aria-pressed="false">Knowledge</button>
+        </div>
+        <div id="bars"></div>
+        <p class="note">Bars run 0–70 F1. Whiskers show ± 1 std. "Ours" rows read from <code>results/RESULTS.md</code> once filled in.</p>
+      </div>
+      <div class="take">
+        <p><strong id="gap">+27.8</strong>F1 points from the feature CRF to the paper's BERT on House.</p>
+        <p><strong id="jb">+1.9</strong>from JobBERT's extra pre-training on job ads, House subset.</p>
+        <p class="note">What the paper claims, and what this repo tests: (1) domain-adapted JobBERT beats BERT; (2) single-task beats multi-task.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.audit{background:var(--band);border-block:1px solid var(--rule)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px}
+.card{background:var(--paper);border:1px solid var(--rule);padding:20px}
+.card h3{font-size:19px;margin-bottom:8px}
+.card p{margin:0;font-size:15px}
+.fix{color:var(--red);font-weight:700;font-size:14px;display:block;margin-bottom:6px}
+.strike{text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:2px}
+.match{margin-top:26px;width:100%;border-collapse:collapse;font-size:15px}
+.match th,.match td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+.match th{font-weight:700}
+@media(max-width:900px){.cards{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.match{font-size:14px}.match thead{display:none}.match tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.match td{border:0;padding:2px 0}.match td::before{content:attr(data-l) ": ";font-weight:700}}
+</style>
+<section class="band audit" id="audit">
+  <div class="wrap">
+    <h2>Checking the code against the paper caught two bugs</h2>
+    <p class="lede">The recipe was ported line by line from the MaChAmp toolkit the authors trained with, then checked with tests.</p>
+    <div class="cards">
+      <div class="card"><span class="fix">Bug 1 · fixed</span><h3>The schedule froze half of BERT</h3><p><span class="strike">One learning rate per layer, ×0.38 each step down</span> left the lowest layers at about 1e-10. MaChAmp uses two groups: all of BERT at 0.38 × the head's rate.</p></div>
+      <div class="card"><span class="fix">Bug 2 · fixed</span><h3>Long sentences broke the CRF</h3><p>A 128-piece window can start in the middle of a span, with an I- tag the constrained CRF forbids. Loss went above random. Window-start tags are now relabelled I→B.</p></div>
+      <div class="card"><span class="fix" style="color:var(--kn)">Kept on purpose</span><h3>Two quirks of the scoring script</h3><p>The original perl script reads the file as one stream and never credits a span ending on the file's last word. The Python metric copies both, so numbers match exactly.</p></div>
+    </div>
+    <div class="scroll">
+    <table class="match">
+      <thead><tr><th>Part</th><th>Paper / original code</th><th>This repo</th></tr></thead>
+      <tbody>
+        <tr><td data-l="Part">Optimiser</td><td data-l="Paper">AdamW β (0.9, 0.99), lr 1e-4, wd 0.01</td><td data-l="Here">Same</td></tr>
+        <tr><td data-l="Part">Schedule</td><td data-l="Paper">Slanted triangular, cut 0.2, decay 0.38, gradual unfreezing</td><td data-l="Here">Ported from MaChAmp, unit-tested</td></tr>
+        <tr><td data-l="Part">Training</td><td data-l="Paper">20 epochs, batch 32, dropout 0.2, best dev epoch, 5 seeds</td><td data-l="Here">Same seeds</td></tr>
+        <tr><td data-l="Part">Data</td><td data-l="Paper">Big + House + Tech</td><td data-l="Here">House + Tech (Big was never released)</td></tr>
+        <tr><td data-l="Part">Metric</td><td data-l="Paper">nereval.perl, strict span F1</td><td data-l="Here">Same script; Python twin matches it</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<style>
+.rungrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 40px;margin-top:20px}
+.code{background:#121212;color:#f1efe8;border-radius:6px;position:relative}
+.code pre{margin:0;padding:18px 18px 18px;font:14px/1.6 "JetBrains Mono",monospace}
+.code .c{color:#9c9a92}
+.copy{position:absolute;top:8px;right:8px;font:600 13px Archivo,sans-serif;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #555;background:#222;color:#f1efe8;cursor:pointer}
+.steps{margin:0;padding-left:1.2em}
+.steps li{margin-bottom:10px}
+@media(max-width:820px){.rungrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="run">
+  <div class="wrap">
+    <h2>Run it yourself</h2>
+    <div class="rungrid">
+      <div class="code"><button class="copy" type="button" id="cp">Copy</button><pre id="cmd"><span class="c"># clone and install</span>
+git clone https://github.com/abhiramiramadas/skillspan-repro
+cd skillspan-repro && pip install -r requirements.txt
+<span class="c"># 6 tests: CRF, metric vs perl, schedule</span>
+python -m pytest tests -q
+<span class="c"># classical baseline (CPU, ~1 min)</span>
+python -m skillspan.crf_baseline
+<span class="c"># BERT + JobBERT (GPU); 'full' = 5 seeds + MTL</span>
+bash scripts/run_all.sh quick</pre></div>
+      <div>
+        <ol class="steps">
+          <li>No GPU? Open <code>notebooks/reproduce_colab.ipynb</code> in Google Colab and pick a T4 runtime.</li>
+          <li>Finished runs are skipped on restart, so a dropped Colab session loses nothing if runs are saved to Drive.</li>
+          <li><code>python -m skillspan.report</code> rebuilds the paper's Table 5 with ours, paper and the difference.</li>
+          <li>Ideas to extend: an LLM baseline scored with the same metric, or linking spans to ESCO skills.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.foot{border-top:1px solid var(--rule);display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:space-between;font-size:15px;color:var(--mute)}
+.foot a{color:var(--ink)}
+</style>
+<footer class="band foot">
+  <span>Built by Abhirami Ramadas · reproduction of Zhang, Jensen, Sonniks &amp; Plank (2022)</span>
+  <span><a href="https://github.com/abhiramiramadas/skillspan-repro">Code on GitHub</a> · <a href="https://arxiv.org/abs/2204.12811">Paper</a> · <a href="https://huggingface.co/jjzha/jobbert-base-cased">JobBERT</a></span>
+</footer>
+
+<script>
+{
+const EX = [{"src":"tech","t":["You","will","be","responsible","for","the","development","of","control","devices","for","heating","ventilation","and","air","conditioning","systems","with","focus","on","system","design","and","firmware","."],"s":[[6,9]],"k":[[11,11],[12,12],[14,16],[20,21],[23,23]]},{"src":"tech","t":["5+","years","of","experience","in","software","development","in","object","oriented","languages","(","Advantage:",".","Net/.Net","core",")","Solid","understanding","of","OOP","REST","APIs","and","other","software","engineering","concepts"],"s":[[5,6]],"k":[[8,10],[13,13],[14,16],[20,20],[21,22]]},{"src":"tech","t":["You","are","open-minded","and","have","a","good","sense","for","tech","trends","and","how","to","implement","them","."],"s":[[2,2]],"k":[[9,10]]},{"src":"house","t":["Identification","and","valuation","of","risks","and","opportunities","in","both","ERP","project","and","within","IT","cost","in","general"],"s":[[0,6]],"k":[[9,9],[13,14]]},{"src":"tech","t":["You","will","help","define","technical","solutions","to","meet","business","needs","through","an","Agile","process","promoting","and","advocating","Agile","and","end","to","end","CI/CD","."],"s":[[3,5],[7,9],[14,23]],"k":[[12,12],[17,17],[19,23]]},{"src":"tech","t":["Your","goal","will","be","an","extension","and","seamless","integration","of","an","existing","controller","portfolio","with","high","end","Linux","based","systems","."],"s":[[5,13]],"k":[[17,17]]},{"src":"house","t":["RNA-seq","proteomics","and","disease","genetics",")","to","discover","and","validate","novel","drug","targets","and","biomarkers","and","identify","who","is","most","likely","to","benefit","from","these","novel","treatments","."],"s":[[7,14]],"k":[[1,1],[3,5]]},{"src":"house","t":["You","will","also","be","expected","to","be","a","role","model","and","contributor","in","transforming","and","improving","the","way","of","working","towards","agile","development","and","execution","."],"s":[[6,11],[13,19]],"k":[[21,24]]},{"src":"tech","t":["You","will","also","define","the","product","and","firmware","architecture","which","includes","external","interface","(","e.g","."],"s":[[3,8]],"k":[[11,12]]},{"src":"house","t":["You","have","excellent","communication","skills","and","master","the","English","language","both","orally","and","written","."],"s":[[3,4]],"k":[[8,8]]},{"src":"house","t":["You","have","a","solid","understanding","of","IT","Project","Management","and","experience","of","working","with","remoted","development","teams","and","agile","working","methods","."],"s":[[12,20]],"k":[[6,8]]},{"src":"tech","t":["NewRelic","Blackfire",")","Developing","high","quality","code","ensuring","best","practices","patterns","and","coding","standards","."],"s":[[3,6],[7,13]],"k":[[1,2]]},{"src":"house","t":["Documented","experiencewith","analysis","of","eDNA","both","at","the","molecular","level","including","Next","GenerationSequencing","and","at","the","level","of","bioinformatics","and","statistical","analysis,"],"s":[[2,4],[11,12],[20,21]],"k":[[8,9],[18,18]]},{"src":"house","t":["Bioinformatic","analysis","of","the","resulting","quantitative","proteomics","data","by","integrating","with","protein","interaction","networks","."],"s":[[0,1],[9,14]],"k":[[5,7],[11,14]]},{"src":"tech","t":["Live","and","breathe","DevOps","by","improving","our","infrastructure","based","on","Terraform","and","Docker"],"s":[[5,7]],"k":[[3,3],[10,10],[12,12]]},{"src":"tech","t":["Leads","technical","solutions","that","promote","business","strategy","goals","by","driving","digital","transformation","cloud","adoption","optimization","and","automation","."],"s":[[0,2],[4,7],[9,17]],"k":[[10,11],[12,13],[14,14],[16,17]]},{"src":"house","t":["Support","the","development","of","a","business","model","and","tech","innovation","for","community","conservation","pipeline","and","approaches","that","bring","the","innovation","to","scale","through","skills","networks","and","finance","."],"s":[[0,9],[17,26]],"k":[[11,15]]},{"src":"tech","t":["As","Java","Performance","Engineer","you","will","be","responsible","for","end","to","end","analysis","of","performance","in","JEE-based","Web","applications","."],"s":[[9,14]],"k":[[16,18]]},{"src":"tech","t":["<ORGANIZATION>","is","looking","for","smart","talented","and","creative","people","who","share","our","vision","live","and","breathe","mobile","technology","and","want","to","be","an","active","part","of","our","journey!"],"s":[[4,4],[5,5],[7,7]],"k":[[16,17]]},{"src":"tech","t":["Therefore","you","will","be","part","of","an","agile","development","team","for","embeeded","firmware","tools","and","cloud","technology","."],"s":[[3,9]],"k":[[11,12],[13,13],[15,16]]},{"src":"house","t":["strategic","service","delivery","capacity","development","advocacy","and","innovation","to","strengthen","community-based","organizations","."],"s":[[9,11]],"k":[[0,2],[3,4],[5,5],[7,7]]},{"src":"tech","t":["Experience","with","managing","various","compliance","standards","(","HIPAA","FISMA","GDPR","FedRAMP",")","Desired","Experience"],"s":[[2,5]],"k":[[7,7],[8,8],[9,9],[10,11]]},{"src":"tech","t":["You","will","become","our","go-to","person","for","everything","infrastructure","related","and","get","to","build","a","lot","from","scratch","."],"s":[[13,17]],"k":[[8,8]]},{"src":"tech","t":["You","have","a","track","record","of","achieving","business","goals","through","technology","strategy"],"s":[[6,11]],"k":[[10,11]]},{"src":"tech","t":["You","love","data","visualisation","and","presenting","nuanced","insights","in","a","compelling","way","."],"s":[[5,11]],"k":[[2,3]]},{"src":"house","t":["who","as","part","of","supply","chain","team","will","be","securing","and","improving","our","manufacturing","production","planning","and","general","supply","chain","activities","for","our","<ORGANIZATION>","<ORGANIZATION>","<ORGANIZATION>","business","areas","."],"s":[[9,20]],"k":[[13,13],[14,15],[18,19]]},{"src":"house","t":["Have","a","global","role","covering","many","markets","and","geographies","and","you","will","work","across","the","full","value","chain","from","supply","chain","to","marketing","and","sales","."],"s":[[0,3],[12,17]],"k":[[19,20],[22,22],[24,24]]},{"src":"house","t":["Provide","support","to","use","of","company","supply","chain","tools","Perform","necessary","analysis","Requirements:","5","years","of","supply","chain","industry","experience"],"s":[[0,8],[9,11]],"k":[[16,18]]}];
+const PAPER = {
+  "BERT (paper)":    {house:{combined_stl:[56.17,.92],skill_stl:[56.83,1.29],knowledge_stl:[55.00,1.11]},tech:{combined_stl:[62.10,.67],skill_stl:[59.05,.71],knowledge_stl:[64.08,1.04]},cls:""},
+  "JobBERT (paper)": {house:{combined_stl:[58.02,.93],skill_stl:[59.81,1.17],knowledge_stl:[54.94,1.15]},tech:{combined_stl:[62.69,.40],skill_stl:[59.81,.75],knowledge_stl:[64.57,.42]},cls:"job"},
+  "Feature CRF (ours)":{house:{combined_stl:[28.41,0],skill_stl:[27.06,0],knowledge_stl:[30.77,0]},tech:{combined_stl:[42.72,0],skill_stl:[32.87,0],knowledge_stl:[48.82,0]},cls:"crf"},
+  "JobBERT (ours)":  {house:null,tech:null,cls:"pend"}
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const NOSP = new Set([".",",",":",";",")","!","?","%"]);
+const inSpans = (i, sp) => sp.some(([a,b]) => i >= a && i <= b);
+const sameSpan = (i, j, sp) => sp.some(([a,b]) => i >= a && j <= b);
+
+function sentHTML(e){
+  let h = "";
+  e.t.forEach((w, i) => {
+    if (i > 0 && !NOSP.has(w) && e.t[i-1] !== "(") {
+      const cls = [sameSpan(i-1,i,e.s)?"s":"", sameSpan(i-1,i,e.k)?"k":""].filter(Boolean).join(" ");
+      h += cls ? `<span class="t ${cls}"> </span>` : " ";
+    }
+    const cls = [inSpans(i,e.s)?"s":"", inSpans(i,e.k)?"k":""].filter(Boolean).join(" ");
+    h += cls ? `<span class="t ${cls}">${esc(w)}</span>` : esc(w);
+  });
+  return `<p>${h}</p>`;
+}
+const spanText = (e, sp) => sp.map(([a,b]) => e.t.slice(a,b+1).join(" ").replace(/ ([.,:;)])/g,"$1")).filter(x => /[A-Za-z0-9]/.test(x));
+
+const SHEETS = [];
+for (const src of ["house","tech"]) {
+  const xs = EX.filter(e => e.src === src);
+  for (let i = 0; i + 3 <= xs.length; i += 3) SHEETS.push(xs.slice(i, i+3));
+}
+{ const H = SHEETS.filter(x => x[0].src === "house"), T = SHEETS.filter(x => x[0].src === "tech"); SHEETS.length = 0;
+  for (let i = 0; i < Math.max(H.length, T.length); i++) { if (T[i]) SHEETS.push(T[i]); if (H[i]) SHEETS.push(H[i]); } }
+let cur = 0;
+const ad = document.getElementById("ad");
+function show(n){
+  const sh = SHEETS[n % SHEETS.length];
+  ad.innerHTML = sh.map(sentHTML).join("");
+  document.getElementById("adsrc").textContent = `Sheet ${n % SHEETS.length + 1} of ${SHEETS.length} · ${sh[0].src} subset`;
+  document.getElementById("adtitle").textContent = sh[0].src === "tech" ? "Tech job posting" : "Job posting";
+  const S = [...new Set(sh.flatMap(e => spanText(e, e.s)))];
+  const K = [...new Set(sh.flatMap(e => spanText(e, e.k)))];
+  const chips = a => a.length ? a.map(x => `<li>${esc(x)}</li>`).join("") : `<li class="empty">none in this sheet</li>`;
+  document.getElementById("cs").innerHTML = chips(S);
+  document.getElementById("ck").innerHTML = chips(K);
+  document.getElementById("js").textContent = JSON.stringify({skills:S.slice(0,3),knowledge:K.slice(0,3)});
+}
+document.getElementById("next").addEventListener("click", () => show(++cur));
+const ts = document.getElementById("ts"), tk = document.getElementById("tk");
+const sync = () => { ad.classList.toggle("hide-s", !ts.checked); ad.classList.toggle("hide-k", !tk.checked); };
+ts.addEventListener("change", sync); tk.addEventListener("change", sync);
+show(0);
+
+const MAX = 70;
+let metric = "combined_stl";
+function bars(){
+  const out = [];
+  for (const src of ["house","tech"]) {
+    let rows = "";
+    for (const [name, d] of Object.entries(PAPER)) {
+      const v = d[src] && d[src][metric];
+      if (!v) {
+        rows += `<div class="row"><span class="lab">${esc(name)}</span><div class="track"><div class="bar pend" style="width:100%"></div></div><span class="v">run</span></div>`;
+        continue;
+      }
+      const [m, s] = v;
+      const err = s ? `<div class="err" style="left:${(m-s)/MAX*100}%;width:${2*s/MAX*100}%"></div>` : "";
+      rows += `<div class="row"><span class="lab">${esc(name)}</span><div class="track"><div class="bar ${d.cls}" style="width:${m/MAX*100}%"></div>${err}</div><span class="v">${m.toFixed(1)}</span></div>`;
+    }
+    out.push(`<div class="grp"><h3>${src === "house" ? "House (in-house ads)" : "Tech (tech job board)"}</h3>${rows}</div>`);
+  }
+  document.getElementById("bars").innerHTML = out.join("");
+  const h = PAPER["BERT (paper)"].house[metric][0], c = PAPER["Feature CRF (ours)"].house[metric][0], j = PAPER["JobBERT (paper)"].house[metric][0];
+  const sg = x => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(1);
+  document.getElementById("gap").textContent = sg(h - c);
+  document.getElementById("jb").textContent = sg(j - h);
+}
+document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
+  metric = b.dataset.m;
+  document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  bars();
+}));
+bars();
+
+document.getElementById("cp").addEventListener("click", async e => {
+  const txt = document.getElementById("cmd").innerText.split("\n").filter(l => !l.startsWith("#")).join("\n");
+  try { await navigator.clipboard.writeText(txt); e.target.textContent = "Copied"; }
+  catch { e.target.textContent = "Select and copy"; }
+  setTimeout(() => e.target.textContent = "Copy", 1800);
+});
+}
+</script>
+</body>
+</html>
