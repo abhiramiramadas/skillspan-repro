@@ -1,0 +1,92 @@
+name: Train (CPU)
+
+# Runs the reproduction grid on GitHub's free CPU runners, one job per run, then
+# rebuilds results/ and commits it. Slow (hours per run) but needs no GPU or account.
+on:
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: "Space-separated seeds"
+        default: "3477689"
+      epochs:
+        description: "Epochs (paper: 20)"
+        default: "20"
+
+permissions:
+  contents: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json
+          seeds = "${{ inputs.seeds }}".split()
+          runs = [{"model": m, "task": t, "seed": s}
+                  for s in seeds
+                  for m in ["bert-base-cased", "jjzha/jobbert-base-cased"]
+                  for t in ["skill", "knowledge"]]
+          print("matrix=" + json.dumps({"include": runs}))
+          EOF
+
+  train:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install (CPU torch)
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+      - name: Train
+        run: |
+          python -m skillspan.train --model "${{ matrix.model }}" --task "${{ matrix.task }}" \
+            --seed "${{ matrix.seed }}" --epochs "${{ inputs.epochs }}" --out runs
+      - id: name
+        run: echo "n=$(basename '${{ matrix.model }}').${{ matrix.task }}.${{ matrix.seed }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: run-${{ steps.name.outputs.n }}
+          path: runs/
+
+  report:
+    needs: train
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: run-*
+          path: runs
+          merge-multiple: true
+      - name: Keep run logs and predictions
+        run: |
+          mkdir -p results/runs
+          for d in runs/*/; do
+            n=$(basename "$d"); mkdir -p "results/runs/$n"
+            cp "$d"/results.json "$d"/args.json "results/runs/$n/" 2>/dev/null || true
+          done
+          python -m skillspan.report --runs runs --out results
+      - name: Commit
+        run: |
+          git config user.name "Abhirami"
+          git config user.email "abhiramiramadas2004@gmail.com"
+          git add results
+          git diff --cached --quiet || git commit -m "Results from CPU training run"
+          git push
