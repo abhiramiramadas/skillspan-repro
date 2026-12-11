@@ -1,0 +1,27 @@
+name: Demo model (CPU)
+
+# Trains one multi-task JobBERT model (skill + knowledge heads on one encoder) and keeps the
+# weights as a workflow artifact, for the skills-intelligence demo. ~4 hours on a free runner.
+on:
+  workflow_dispatch:
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+      - run: |
+          python -m skillspan.train --model jjzha/jobbert-base-cased --task multi --seed 3477689 \
+            --epochs 20 --out runs --max_minutes 320 --save_model
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jobbert-multi-model
+          path: runs/
+          retention-days: 90

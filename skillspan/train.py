@@ -192,6 +192,8 @@ def main(argv=None):
     ap.add_argument("--train_limit", type=int, default=0, help="debug: use first N train sentences")
     ap.add_argument("--data_dir", default=None)
     ap.add_argument("--out", default="runs")
+    ap.add_argument("--save_model", action="store_true",
+                    help="also save the best weights, label maps and tokenizer to <out>/<run>/model/ (for the demo)")
     ap.add_argument("--max_minutes", type=float, default=0,
                     help="stop after the epoch that would overrun this wall-clock budget (0 = no limit)")
     ap.add_argument("--encoder", default=None, help=argparse.SUPPRESS)  # tests: tiny local encoder
@@ -280,6 +282,13 @@ def main(argv=None):
             write_preds(out / f"{split}.{src}.conll", sents, pred)
             results["scores"][f"{split}.{src}"] = nereval(sents, pred)
     json.dump(results, open(out / "results.json", "w"), indent=2)
+    if args.save_model:
+        mdir = out / "model"
+        mdir.mkdir(exist_ok=True)
+        torch.save(best_state, mdir / "weights.pt")
+        json.dump({"args": vars(args), "label_maps": label_maps}, open(mdir / "meta.json", "w"), indent=2, default=str)
+        if hasattr(tok, "save_pretrained"):
+            tok.save_pretrained(mdir / "tokenizer")
     print(json.dumps(results["scores"], indent=1))
     return results
 
