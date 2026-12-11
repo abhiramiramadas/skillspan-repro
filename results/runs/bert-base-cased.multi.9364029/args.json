@@ -1,0 +1,23 @@
+{
+  "model": "bert-base-cased",
+  "task": "multi",
+  "seed": 9364029,
+  "epochs": 20,
+  "batch_size": 32,
+  "eval_batch_size": 64,
+  "lr": 0.0001,
+  "weight_decay": 0.01,
+  "dropout": 0.2,
+  "max_len": 128,
+  "cut_frac": 0.2,
+  "decay_factor": 0.38,
+  "no_gradual_unfreezing": false,
+  "no_discriminative": false,
+  "grad_norm": 1.0,
+  "train_limit": 0,
+  "data_dir": null,
+  "out": "runs",
+  "save_model": false,
+  "max_minutes": 300.0,
+  "encoder": null
+}
