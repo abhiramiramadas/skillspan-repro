@@ -1,0 +1,217 @@
+{
+  "best_dev_f1_python": 60.3567888999009,
+  "epochs_done": 20,
+  "epochs_planned": 20,
+  "log": [
+    {
+      "epoch": 1,
+      "loss": 12.199039753048847,
+      "dev_f1": 0.0,
+      "trainable_groups": 1,
+      "secs": 282.7
+    },
+    {
+      "epoch": 2,
+      "loss": 3.862156052381182,
+      "dev_f1": 14.6059291395517,
+      "trainable_groups": 2,
+      "secs": 511.7
+    },
+    {
+      "epoch": 3,
+      "loss": 1.3154150598372023,
+      "dev_f1": 46.59882163899304,
+      "trainable_groups": 2,
+      "secs": 511.3
+    },
+    {
+      "epoch": 4,
+      "loss": 0.84856290404255,
+      "dev_f1": 53.68098159509202,
+      "trainable_groups": 2,
+      "secs": 508.8
+    },
+    {
+      "epoch": 5,
+      "loss": 0.5613007608514565,
+      "dev_f1": 56.90983235160852,
+      "trainable_groups": 2,
+      "secs": 508.3
+    },
+    {
+      "epoch": 6,
+      "loss": 0.3647863993433137,
+      "dev_f1": 57.74712643678161,
+      "trainable_groups": 2,
+      "secs": 511.1
+    },
+    {
+      "epoch": 7,
+      "loss": 0.2464907822700647,
+      "dev_f1": 56.373793803961405,
+      "trainable_groups": 2,
+      "secs": 509.2
+    },
+    {
+      "epoch": 8,
+      "loss": 0.15763993909916815,
+      "dev_f1": 58.5838991270611,
+      "trainable_groups": 2,
+      "secs": 514.4
+    },
+    {
+      "epoch": 9,
+      "loss": 0.1293385416173782,
+      "dev_f1": 60.05692599620493,
+      "trainable_groups": 2,
+      "secs": 513.2
+    },
+    {
+      "epoch": 10,
+      "loss": 0.08489032104038276,
+      "dev_f1": 59.41176470588235,
+      "trainable_groups": 2,
+      "secs": 509.9
+    },
+    {
+      "epoch": 11,
+      "loss": 0.07475218783395413,
+      "dev_f1": 60.3567888999009,
+      "trainable_groups": 2,
+      "secs": 515.1
+    },
+    {
+      "epoch": 12,
+      "loss": 0.04219398002784986,
+      "dev_f1": 59.49367088607595,
+      "trainable_groups": 2,
+      "secs": 510.5
+    },
+    {
+      "epoch": 13,
+      "loss": 0.030879083686532117,
+      "dev_f1": 58.86489201406329,
+      "trainable_groups": 2,
+      "secs": 509.1
+    },
+    {
+      "epoch": 14,
+      "loss": 0.03469827417761852,
+      "dev_f1": 58.94441849602989,
+      "trainable_groups": 2,
+      "secs": 509.9
+    },
+    {
+      "epoch": 15,
+      "loss": 0.017921467192279987,
+      "dev_f1": 58.49722642460919,
+      "trainable_groups": 2,
+      "secs": 509.9
+    },
+    {
+      "epoch": 16,
+      "loss": 0.01411673125739281,
+      "dev_f1": 58.66028708133972,
+      "trainable_groups": 2,
+      "secs": 511.1
+    },
+    {
+      "epoch": 17,
+      "loss": 0.012907155717794713,
+      "dev_f1": 59.86590038314176,
+      "trainable_groups": 2,
+      "secs": 511.9
+    },
+    {
+      "epoch": 18,
+      "loss": 0.008409758361104207,
+      "dev_f1": 60.20696142991534,
+      "trainable_groups": 2,
+      "secs": 509.7
+    },
+    {
+      "epoch": 19,
+      "loss": 0.012149221383226223,
+      "dev_f1": 58.55984740104912,
+      "trainable_groups": 2,
+      "secs": 510.6
+    },
+    {
+      "epoch": 20,
+      "loss": 0.008204809366128383,
+      "dev_f1": 60.06569685593618,
+      "trainable_groups": 2,
+      "secs": 509.3
+    }
+  ],
+  "scores": {
+    "dev.house": {
+      "combined": {
+        "precision": 63.68,
+        "recall": 36.7,
+        "f1": 46.56
+      },
+      "skill": {
+        "precision": 63.68,
+        "recall": 56.76,
+        "f1": 60.02
+      },
+      "knowledge": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      }
+    },
+    "dev.tech": {
+      "combined": {
+        "precision": 64.79,
+        "recall": 23.02,
+        "f1": 33.97
+      },
+      "skill": {
+        "precision": 64.79,
+        "recall": 57.06,
+        "f1": 60.68
+      },
+      "knowledge": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      }
+    },
+    "test.house": {
+      "combined": {
+        "precision": 60.65,
+        "recall": 30.54,
+        "f1": 40.62
+      },
+      "skill": {
+        "precision": 60.65,
+        "recall": 47.16,
+        "f1": 53.06
+      },
+      "knowledge": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      }
+    },
+    "test.tech": {
+      "combined": {
+        "precision": 58.01,
+        "recall": 17.19,
+        "f1": 26.51
+      },
+      "skill": {
+        "precision": 58.01,
+        "recall": 48.36,
+        "f1": 52.74
+      },
+      "knowledge": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      }
+    }
+  }
+}
