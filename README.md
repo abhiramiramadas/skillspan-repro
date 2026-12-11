@@ -63,10 +63,10 @@ Dev span-F1, mean ± std over 5 seeds (single-task models; Combined = the skill 
 
 ### Where it matches, where it differs, and why
 
-1. **BERT: reproduced.** All three BERT Combined differences (−0.49, +0.83) are about one paper standard deviation or less. With different hardware, a re-implemented training loop and no "Big" data, that is as close as a reproduction can expect.
+1. **BERT: reproduced.** Both BERT Combined differences (−0.49 House, +0.83 Tech) are about one paper standard deviation or less, and the per-label rows are as close. With different hardware, a re-implemented training loop and no "Big" data, that is as close as a reproduction can expect.
 2. **Domain adaptation helps: confirmed, and more strongly.** JobBERT beats BERT on Combined by **+3.66** (House) and **+2.37** (Tech). The paper reports +1.85 and +0.59. Same direction, bigger gap.
 3. **JobBERT on Tech is higher than the paper, and it isn't luck.** +2.61 Combined, while both our spread (± 0.32) and the paper's (± 0.40) are small, so 5 seeds rule out a lucky draw. The likely reasons, none proven:
-   - **No "Big" subset.** The paper trains each model on Big + House + Tech. We train on House + Tech only, so every update comes from the two sources we evaluate on. Training without a third, differently written source plausibly helps per-source dev scores, and would hit JobBERT and BERT alike only if both gain equally from in-domain focus.
+   - **No "Big" subset.** The paper trains each model on Big + House + Tech. We train on House + Tech only, so every update comes from the two sources we evaluate on. Training without a third, differently written source plausibly helps per-source dev scores, and JobBERT, already adapted to job ads, may gain more from that focus than BERT.
    - **Small recipe differences** listed in [`docs/audit.md`](docs/audit.md): bias-corrected AdamW, how long sentences are split, and batching by sentence count.
    - **Model selection on dev.** The best epoch is picked on the same dev set we report, as in the paper, so dev scores are slightly optimistic in both. That cancels out in the comparison only if both picked the same way, which they did.
 
@@ -84,7 +84,7 @@ Test set (House / Tech, Combined, 5 seeds): BERT and JobBERT test numbers are in
 ## Limitations and trade-offs
 
 - **No "big" subset.** The paper trains and tests on Big + House + Tech; Big isn't public. Training here uses House + Tech only (less data), and test averages can't be compared directly, so only the dev rows are like for like.
-- **CPU, not GPU.** Training runs on GitHub's free CPU runners (about 3–4 hours per model). All 5 of the paper's seeds are run; results are deterministic per seed on CPU, but would not be bit-identical on a GPU.
+- **CPU, not GPU.** Training runs on GitHub's free CPU runners (about 3–4 hours per model). All 5 of the paper's seeds are run, but the numbers won't be bit-identical to a GPU run with the same seeds.
 - **The training recipe is ported, not imported.** MaChAmp's schedule (slanted-triangular learning rate, discriminative fine-tuning, gradual unfreezing) is re-implemented from its source; `docs/audit.md` lists every known difference.
 - **Job ads aren't CVs.** SkillSpan is English job postings. A model trained on them will be weaker on CVs, other languages, or SAP-specific job titles it rarely saw.
 - **Spans, not a skills ontology.** The model finds "stakeholder communication" in text but doesn't map it to a standard skill (ESCO, or a SuccessFactors skills library). That linking step is listed below as an extension.
