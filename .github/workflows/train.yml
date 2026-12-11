@@ -11,6 +11,12 @@ on:
       epochs:
         description: "Epochs (paper: 20)"
         default: "20"
+      previous_run:
+        description: "Optional run id whose run artifacts should be merged in too"
+        default: ""
+      tasks:
+        description: "Space-separated tasks"
+        default: "skill knowledge"
 
 permissions:
   contents: write
@@ -29,7 +35,7 @@ jobs:
           runs = [{"model": m, "task": t, "seed": s}
                   for s in seeds
                   for m in ["bert-base-cased", "jjzha/jobbert-base-cased"]
-                  for t in ["skill", "knowledge"]]
+                  for t in "${{ inputs.tasks }}".split()]
           print("matrix=" + json.dumps({"include": runs}))
           EOF
 
@@ -64,6 +70,9 @@ jobs:
     needs: train
     if: always()
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -75,18 +84,25 @@ jobs:
           pattern: run-*
           path: runs
           merge-multiple: true
-      - name: Keep run logs and predictions
+      - if: inputs.previous_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: run-*
+          path: runs
+          merge-multiple: true
+          run-id: ${{ inputs.previous_run }}
+          github-token: ${{ github.token }}
+      - name: Keep every run's predictions, rebuild the tables from all of them
         run: |
           mkdir -p results/runs
-          for d in runs/*/; do
-            n=$(basename "$d"); mkdir -p "results/runs/$n"
-            cp "$d"/results.json "$d"/args.json "results/runs/$n/" 2>/dev/null || true
-          done
-          python -m skillspan.report --runs runs --out results
+          cp -r runs/*/ results/runs/ 2>/dev/null || true
+          ls results/runs
+          python -m skillspan.report --runs results/runs --out results
       - name: Commit
         run: |
           git config user.name "Abhirami"
           git config user.email "abhiramiramadas2004@gmail.com"
           git add results
           git diff --cached --quiet || git commit -m "Results from CPU training run"
+          git pull --rebase
           git push
