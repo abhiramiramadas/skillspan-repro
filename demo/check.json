@@ -64,5 +64,5 @@
   "int8_per_channel": 2.12,
   "int8_per_channel_fp32_embeddings": 1.15
  },
- "shipped": "int8_per_channel_fp32_embeddings"
+ "shipped": "int8_per_tensor"
 }
