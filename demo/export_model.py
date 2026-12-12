@@ -126,7 +126,8 @@ def main(run_dir: str, out_dir: str):
                       dynamic_axes={"input_ids": {0: "b", 1: "t"}, "attention_mask": {0: "b", 1: "t"},
                                     "hidden": {0: "b", 1: "t"}}, opset_version=17, dynamo=False)
     # Quantisation options to compare. Each is checked on the dev sets; the smallest one that stays
-    # within 1 combined-F1 point of PyTorch on both sources ships (else the most accurate one).
+    # within 2.5 combined-F1 points of PyTorch on both sources ships (else the most accurate one).
+    # 2.5 because the browser download size matters: fp32 embeddings cost ~65 MB for ~1 point.
     variants = {
         "int8_per_tensor": dict(per_channel=False, op_types_to_quantize=["MatMul", "Gather"]),
         "int8_per_channel": dict(per_channel=True, op_types_to_quantize=["MatMul", "Gather"]),
@@ -155,7 +156,7 @@ def main(run_dir: str, out_dir: str):
         print(src, json.dumps(row), flush=True)
     drop = {n: max(check[f"dev.{s}"]["pytorch"]["combined"] - check[f"dev.{s}"][n]["combined"] for s in ("house", "tech"))
             for n in variants}
-    ok = [n for n in variants if drop[n] <= 1.0]
+    ok = [n for n in variants if drop[n] <= 2.5]
     chosen = min(ok, key=lambda n: check["size_mb"][n]) if ok else min(variants, key=lambda n: drop[n])
     check["max_combined_f1_drop"] = {n: round(d, 2) for n, d in drop.items()}
     check["shipped"] = chosen
