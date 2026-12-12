@@ -1,0 +1,40 @@
+{
+ "size_mb": {
+  "fp32": 411.2,
+  "int8": 103.5
+ },
+ "dev.house": {
+  "pytorch": {
+   "skill": 60.74,
+   "knowledge": 57.33,
+   "combined": 59.5
+  },
+  "onnx_fp32": {
+   "skill": 60.74,
+   "knowledge": 57.33,
+   "combined": 59.5
+  },
+  "onnx_int8": {
+   "skill": 57.76,
+   "knowledge": 50.43,
+   "combined": 55.08
+  }
+ },
+ "dev.tech": {
+  "pytorch": {
+   "skill": 60.91,
+   "knowledge": 68.79,
+   "combined": 65.8
+  },
+  "onnx_fp32": {
+   "skill": 60.91,
+   "knowledge": 68.79,
+   "combined": 65.8
+  },
+  "onnx_int8": {
+   "skill": 55.95,
+   "knowledge": 64.07,
+   "combined": 60.93
+  }
+ }
+}
