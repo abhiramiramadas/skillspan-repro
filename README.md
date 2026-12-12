@@ -1,6 +1,6 @@
 # SkillSpan reproduction: extracting skills from job postings
 
-**Project site:** https://abhiramiramadas.github.io/skillspan-repro/
+**Project site:** https://abhiramiramadas.github.io/skillspan-repro/ · **Try it:** [Skills Intelligence demo](https://abhiramiramadas.github.io/skillspan-repro/demo/), paste a job description and get its skills, ESCO matches and the gaps against a profile, all in your browser.
 
 A from-scratch reproduction of **[SkillSpan: Hard and Soft Skill Extraction from English Job Postings](https://aclanthology.org/2022.naacl-main.366/)** (Zhang et al., NAACL 2022). The task is to tag the *skills* ("manage large sections of guests") and *knowledge* ("Python", "property law") in job-ad text, at span level.
 
@@ -84,6 +84,18 @@ Dev span-F1, mean ± std over 5 seeds (single-task models; Combined = the skill 
    Every difference is under about one standard deviation, in both directions. So the honest reading is the same as the paper's practical conclusion, that multi-task learning **doesn't help**, but not its stronger version: single-task isn't reliably *better* either. Since one multi-task model does both jobs at half the cost, it's the sensible choice for deployment, and it's the model behind the skills demo.
 
 Test set (House / Tech, Combined, 5 seeds): BERT and JobBERT test numbers are in `results/RESULTS.md`. The paper only reports test averaged with "Big", so there is no like-for-like test comparison.
+
+## Skills Intelligence demo
+
+[`demo/`](demo/) turns the reproduction into a tool: paste a job description and (optionally) an employee profile, and it
+
+1. extracts skills and knowledge with the multi-task JobBERT trained here (one encoder, two CRF heads),
+2. maps each phrase to the nearest of 13,485 [ESCO](https://esco.ec.europa.eu) skill concepts by sentence-embedding similarity (all-MiniLM-L6-v2),
+3. compares the job's skills with the profile, lists the gaps, links where to learn each one, and writes a report you can copy or print.
+
+Everything runs **in the browser** with onnxruntime-web, so a job description or CV never leaves the device, which matters for HR data. The model is exported to ONNX and int8-quantised; [`demo/export_model.py`](demo/export_model.py) re-runs the browser's exact pipeline (tokeniser, sub-word pooling, linear heads, Viterbi) in Python on the dev sets and records the scores against PyTorch in [`demo/check.json`](demo/check.json). The JavaScript pipeline was also checked tag-for-tag against the Python one. Model and ESCO files (~140 MB) are published as the `demo-assets` release by the *Demo assets* workflow and added to the site at deploy time, so they never enter git history.
+
+It's inspired by the skills features in HR suites such as SAP SuccessFactors, but it isn't an SAP integration, and with span-F1 around 60 it is for exploring roles, not for screening people.
 
 ## Notes
 
