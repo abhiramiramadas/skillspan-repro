@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skills Intelligence · SkillSpan demo</title>
+<meta name="description" content="Paste a job description: a JobBERT model trained on SkillSpan extracts skills and knowledge, maps them to ESCO and compares them with an employee profile. Runs entirely in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fafaf8;--ink:#17181c;--soft:#4a4d57;--muted:#8a8d96;--line:#e6e4df;--card:#fff;--skill:#2f6fed;--skill-bg:#e8f0ff;--know:#a3369b;--know-bg:#f8e8f6;--ok:#1f8a4c;--gap:#c4410c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif}
+a{color:var(--skill)}main{max-width:1060px;margin:0 auto;padding:40px 20px 80px}
+header h1{font-size:34px;line-height:1.15;margin:0 0 10px;letter-spacing:-.02em}header p{color:var(--soft);max-width:760px;margin:0}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 28px}.badges span{font-size:13px;color:var(--soft);border:1px solid var(--line);border-radius:99px;padding:3px 10px;background:var(--card)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:800px){.grid{grid-template-columns:1fr}}
+label{font-weight:600;font-size:14px;display:block;margin-bottom:6px}label span{font-weight:400;color:var(--muted)}
+textarea{width:100%;min-height:280px;border:1px solid var(--line);border-radius:12px;padding:14px;font:14px/1.5 Inter,system-ui,sans-serif;background:var(--card);resize:vertical}
+textarea:focus{outline:2px solid var(--skill-bg);border-color:var(--skill)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0}
+button{font:600 15px Inter,system-ui,sans-serif;border-radius:10px;padding:11px 18px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}button:disabled{opacity:.5;cursor:wait}
+.progress{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:8px}#bar{height:100%;width:0;background:var(--skill);transition:width .2s}
+#status{color:var(--soft);font-size:14px;margin-top:8px;min-height:22px}
+section{margin-top:36px}h2{font-size:20px;margin:0 0 12px}
+.summary{display:flex;flex-wrap:wrap;gap:12px}.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;min-width:140px}
+.stat b{display:block;font-size:28px;line-height:1.1}.stat span{color:var(--muted);font-size:13px}.stat.good b{color:var(--ok)}.stat.mid b{color:#b7791f}.stat.low b{color:var(--gap)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+#highlight{font-size:15px;line-height:1.9}mark{border-radius:4px;padding:1px 2px}mark.skill{background:var(--skill-bg);color:var(--skill)}mark.knowledge{background:var(--know-bg);color:var(--know)}mark.skill.knowledge{background:linear-gradient(var(--skill-bg),var(--know-bg))}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600;font-size:13px}
+.pill{font-size:12px;border-radius:99px;padding:1px 8px;white-space:nowrap}.pill.skill{background:var(--skill-bg);color:var(--skill)}.pill.knowledge{background:var(--know-bg);color:var(--know)}
+.sim{font-size:12px;border-radius:6px;padding:0 6px;margin-left:4px}.sim.strong{background:#e6f5ec;color:var(--ok)}.sim.possible{background:#fff5e0;color:#9a6a00}
+.muted{color:var(--muted)}.small{font-size:13px}.ok{color:var(--ok);font-weight:700}.gap{color:var(--gap);font-weight:600}
+.path{padding-left:22px}.path li{margin-bottom:12px}.links{font-size:14px}
+.legend{font-size:13px;color:var(--muted);margin-bottom:10px}
+details{margin-top:12px}summary{cursor:pointer;font-weight:600}
+footer{margin-top:56px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:18px}
+@media print{.actions,header .badges,#inputs,footer .noprint{display:none}main{padding:0}.card{border:none;padding:0}}
+</style>
+<script defer src="https://abhi-radar.vercel.app/r.js" data-site="skills-intelligence"></script>
+</head>
+<body>
+<main>
+<header>
+  <h1>Skills Intelligence</h1>
+  <p>Paste a job description. A JobBERT model trained on the <a href="../">SkillSpan reproduction</a> finds the skills and knowledge in it, maps each one to the EU's <a href="https://esco.ec.europa.eu" target="_blank" rel="noopener">ESCO</a> skills taxonomy, and compares them with an employee profile to show the gaps and where to learn them.</p>
+  <div class="badges"><span>Runs in your browser: no text is uploaded</span><span>JobBERT + CRF, span-F1 ≈ 59–66</span><span>ESCO v1 · English</span><span>Not an SAP product</span></div>
+</header>
+
+<div id="inputs">
+  <div class="grid">
+    <div><label for="jd">Job description</label><textarea id="jd" placeholder="Paste a job description…"></textarea></div>
+    <div><label for="profile">Employee profile <span>(optional: CV text or a list of skills)</span></label><textarea id="profile" placeholder="e.g. SAP HCM, payroll, Excel, stakeholder management…"></textarea></div>
+  </div>
+  <div class="actions">
+    <button id="run" class="primary">Analyse</button>
+    <button id="sample">Try an example</button>
+    <span class="muted small">First run downloads ~140 MB of models once; after that it's cached.</span>
+  </div>
+  <div class="progress"><div id="bar"></div></div>
+  <div id="status"></div>
+</div>
+
+<div id="results" hidden>
+  <section><h2>Summary</h2><div class="summary" id="summary"></div></section>
+  <section><h2>What the model found</h2>
+    <div class="legend"><mark class="skill">skill</mark> what someone can do · <mark class="knowledge">knowledge</mark> what someone knows (the SkillSpan definitions)</div>
+    <div class="card" id="highlight"></div></section>
+  <section><h2>Skills, ESCO matches and profile coverage</h2><div class="card" style="overflow-x:auto"><table id="table"></table></div></section>
+  <section><h2>Gaps and a learning path</h2><div class="card" id="gaps"></div></section>
+  <div class="actions"><button id="copy">Copy report (Markdown)</button><button id="print">Print / save as PDF</button></div>
+</div>
+
+<section>
+  <h2>How it works, and what it can't do</h2>
+  <div class="card small">
+    <ol>
+      <li><b>Extract.</b> The text is split into sentences and words. JobBERT (a BERT model pre-trained on job ads) fine-tuned on SkillSpan tags every word as the beginning of, inside of, or outside a skill, and separately a knowledge span. A CRF layer keeps the tags consistent. One model does both (multi-task), which scored the same as two separate models in the reproduction.</li>
+      <li><b>Map to ESCO.</b> Each phrase and every ESCO concept label are turned into vectors with all-MiniLM-L6-v2, and the closest concept by cosine similarity is shown: ≥ 0.62 strong, 0.48–0.62 possible, below that no match.</li>
+      <li><b>Compare.</b> A job skill counts as covered if a profile skill is at least 0.72 similar, or both map to the same ESCO concept with a strong match. Short comma-separated items in the profile are taken as skills as written.</li>
+    </ol>
+    <p><b>Limits.</b> The extractor gets roughly 6 in 10 spans exactly right on job ads it hasn't seen, and it was trained on English job postings, not CVs, so profile extraction is weaker. Similarity thresholds are hand-set, not tuned on labelled data. Learning links are searches, not vetted courses. Use it to explore a role, never to screen people automatically.</p>
+    <p class="muted">Model export check: the browser model gives the same tags as the PyTorch model it came from. The int8 version's dev-set scores are in <a href="https://github.com/abhiramiramadas/skillspan-repro/blob/main/demo/check.json">check.json</a>.</p>
+  </div>
+</section>
+
+<footer>
+  Built by <a href="https://github.com/abhiramiramadas">Abhirami Ramadas</a> on <a href="https://github.com/abhiramiramadas/skillspan-repro">a reproduction of SkillSpan</a> (Zhang et al., NAACL 2022). ESCO © European Union, reused under the ESCO terms. JobBERT by Zhang et al.; all-MiniLM-L6-v2 by sentence-transformers. Inspired by skills use cases in HR suites like SuccessFactors; not affiliated with or endorsed by SAP.
+</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.wasm.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

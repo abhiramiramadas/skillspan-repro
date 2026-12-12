@@ -1,0 +1,49 @@
+name: Pages
+
+# Publishes docs/ as the project site and the skills demo at /demo/, with the model and ESCO
+# files pulled from the `demo-assets` release (so the ~140 MB of binaries never enter git).
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**", "demo/web/**", ".github/workflows/pages.yml"]
+  workflow_run:
+    workflows: ["Demo assets"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p site/demo/assets/model site/demo/assets/esco
+          cp -r docs/. site/
+          cp -r demo/web/. site/demo/
+          gh release download demo-assets -D /tmp/a || echo "no demo assets yet"
+          if [ -d /tmp/a ]; then
+            mv /tmp/a/esco.json /tmp/a/esco.f16 /tmp/a/minilm.* site/demo/assets/esco/ 2>/dev/null || true
+            mv /tmp/a/* site/demo/assets/model/
+          fi
+          ls -la site site/demo/assets/*
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
