@@ -125,11 +125,20 @@ def main(run_dir: str, out_dir: str):
                       input_names=["input_ids", "attention_mask"], output_names=["hidden"],
                       dynamic_axes={"input_ids": {0: "b", 1: "t"}, "attention_mask": {0: "b", 1: "t"},
                                     "hidden": {0: "b", 1: "t"}}, opset_version=17, dynamo=False)
-    int8 = out / "encoder.int8.onnx"
-    quantize_dynamic(fp32, int8, weight_type=QuantType.QInt8, op_types_to_quantize=["MatMul", "Gather"])
+    # Quantisation options to compare. Each is checked on the dev sets; the smallest one that stays
+    # within 1 combined-F1 point of PyTorch on both sources ships (else the most accurate one).
+    variants = {
+        "int8_per_tensor": dict(per_channel=False, op_types_to_quantize=["MatMul", "Gather"]),
+        "int8_per_channel": dict(per_channel=True, op_types_to_quantize=["MatMul", "Gather"]),
+        "int8_per_channel_fp32_embeddings": dict(per_channel=True, op_types_to_quantize=["MatMul"]),
+    }
+    paths = {"onnx_fp32": fp32}
+    for name, kw in variants.items():
+        paths[name] = out / f"{name}.onnx"
+        quantize_dynamic(fp32, paths[name], weight_type=QuantType.QInt8, **kw)
 
-    # Faithfulness check on the dev sets: PyTorch fp32 vs the browser pipeline on fp32 and int8 ONNX.
-    check = {"size_mb": {"fp32": round(fp32.stat().st_size / 2**20, 1), "int8": round(int8.stat().st_size / 2**20, 1)}}
+    # Faithfulness check on the dev sets: PyTorch vs the browser pipeline on every export.
+    check = {"size_mb": {n: round(p.stat().st_size / 2**20, 1) for n, p in paths.items()}}
     from skillspan.train import predict as torch_predict
 
     class A:  # the bits of argparse predict() reads
@@ -138,13 +147,21 @@ def main(run_dir: str, out_dir: str):
         sents = load_split("dev", src)
         ref = nereval(sents, torch_predict(model, sents, tok, A, label_maps, "cpu"))
         row = {"pytorch": {k: ref[k]["f1"] for k in ("skill", "knowledge", "combined")}}
-        for name, path in (("onnx_fp32", fp32), ("onnx_int8", int8)):
+        for name, path in paths.items():
             sess = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
             sc = nereval(sents, pipeline_predict(sess, tok, heads, sents))
             row[name] = {k: sc[k]["f1"] for k in ("skill", "knowledge", "combined")}
         check[f"dev.{src}"] = row
         print(src, json.dumps(row), flush=True)
+    drop = {n: max(check[f"dev.{s}"]["pytorch"]["combined"] - check[f"dev.{s}"][n]["combined"] for s in ("house", "tech"))
+            for n in variants}
+    ok = [n for n in variants if drop[n] <= 1.0]
+    chosen = min(ok, key=lambda n: check["size_mb"][n]) if ok else min(variants, key=lambda n: drop[n])
+    check["max_combined_f1_drop"] = {n: round(d, 2) for n, d in drop.items()}
+    check["shipped"] = chosen
+    print("shipping", chosen, check["max_combined_f1_drop"], flush=True)
     (out / "check.json").write_text(json.dumps(check, indent=1))
+    int8 = paths[chosen]
 
     data = int8.read_bytes()
     parts = [data[i:i + PART] for i in range(0, len(data), PART)]
@@ -152,8 +169,8 @@ def main(run_dir: str, out_dir: str):
         (out / f"encoder.int8.onnx.part{i}").write_bytes(p)
     (out / "manifest.json").write_text(json.dumps({"encoder_parts": len(parts), "encoder_bytes": len(data),
                                                    "max_len": 128, "tasks": list(labels)}))
-    fp32.unlink()
-    int8.unlink()
+    for p in paths.values():
+        p.unlink()
 
 
 if __name__ == "__main__":
