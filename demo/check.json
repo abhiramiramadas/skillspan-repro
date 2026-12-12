@@ -1,7 +1,9 @@
 {
  "size_mb": {
-  "fp32": 411.2,
-  "int8": 103.5
+  "onnx_fp32": 411.2,
+  "int8_per_tensor": 103.5,
+  "int8_per_channel": 103.9,
+  "int8_per_channel_fp32_embeddings": 168.7
  },
  "dev.house": {
   "pytorch": {
@@ -14,10 +16,20 @@
    "knowledge": 57.33,
    "combined": 59.5
   },
-  "onnx_int8": {
-   "skill": 57.76,
-   "knowledge": 50.43,
-   "combined": 55.08
+  "int8_per_tensor": {
+   "skill": 60.56,
+   "knowledge": 57.67,
+   "combined": 59.5
+  },
+  "int8_per_channel": {
+   "skill": 62.01,
+   "knowledge": 56.08,
+   "combined": 59.81
+  },
+  "int8_per_channel_fp32_embeddings": {
+   "skill": 61.32,
+   "knowledge": 56.28,
+   "combined": 59.43
   }
  },
  "dev.tech": {
@@ -31,10 +43,26 @@
    "knowledge": 68.79,
    "combined": 65.8
   },
-  "onnx_int8": {
-   "skill": 55.95,
-   "knowledge": 64.07,
-   "combined": 60.93
+  "int8_per_tensor": {
+   "skill": 59.83,
+   "knowledge": 65.73,
+   "combined": 63.48
+  },
+  "int8_per_channel": {
+   "skill": 59.63,
+   "knowledge": 66.17,
+   "combined": 63.68
+  },
+  "int8_per_channel_fp32_embeddings": {
+   "skill": 61.09,
+   "knowledge": 66.82,
+   "combined": 64.65
   }
- }
+ },
+ "max_combined_f1_drop": {
+  "int8_per_tensor": 2.32,
+  "int8_per_channel": 2.12,
+  "int8_per_channel_fp32_embeddings": 1.15
+ },
+ "shipped": "int8_per_channel_fp32_embeddings"
 }
